@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="manifest" href="/static/manifest.webmanifest">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" href="/static/icons/icon-192.svg" type="image/svg+xml">
+    <title>Admin Dashboard</title>
+    <style>
+        :root {
+            --bg0: #0c0618;
+            --bg1: #1a0b2e;
+            --glass: rgba(120, 80, 200, 0.12);
+            --border: rgba(180, 120, 255, 0.45);
+            --cyan: #22d3ee;
+            --pink: #f472b6;
+            --purple: #a78bfa;
+            --yellow: #facc15;
+            --teal: #2dd4bf;
+            --text: #f3e8ff;
+            --muted: rgba(243, 232, 255, 0.65);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", system-ui, sans-serif;
+            background: radial-gradient(ellipse 120% 80% at 20% 0%, #2e1064 0%, transparent 50%),
+                radial-gradient(ellipse 80% 60% at 100% 30%, #4c1d95 0%, transparent 45%),
+                linear-gradient(165deg, var(--bg0) 0%, var(--bg1) 45%, #0f172a 100%);
+            color: var(--text);
+        }
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+        .sidebar {
+            width: 72px;
+            flex-shrink: 0;
+            border-right: 1px solid var(--border);
+            background: rgba(0,0,0,0.25);
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px 0;
+            gap: 8px;
+        }
+        .sidebar a {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: var(--muted);
+            border: 1px solid transparent;
+            font-size: 1.15rem;
+            transition: 0.2s;
+        }
+        .sidebar a:hover, .sidebar a.active {
+            color: var(--cyan);
+            border-color: var(--border);
+            background: var(--glass);
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.2);
+        }
+        .main {
+            flex: 1;
+            padding: 20px 24px 40px;
+            overflow-x: auto;
+        }
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        .top-header h1 {
+            margin: 0;
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+        .top-header .welcome {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--pink), var(--purple));
+            border: 2px solid var(--border);
+        }
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn-ghost {
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--glass);
+            color: var(--text);
+            text-decoration: none;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-ghost:hover {
+            border-color: var(--cyan);
+            box-shadow: 0 0 16px rgba(34, 211, 238, 0.25);
+        }
+        .dl-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .dl-select {
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(0,0,0,0.35);
+            color: var(--text);
+            font-size: 13px;
+            outline: none;
+        }
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 280px;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+        @media (max-width: 1024px) {
+            .stats-row { grid-template-columns: 1fr; }
+        }
+        .stat-card {
+            border-radius: 16px;
+            padding: 20px 22px;
+            background: var(--glass);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+        }
+        .stat-card h3 {
+            margin: 0 0 8px;
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+        .stat-card .big {
+            font-size: 2.25rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, var(--cyan), var(--pink));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .summary-card ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            font-size: 13px;
+            line-height: 1.85;
+        }
+        .summary-card li span { color: var(--muted); }
+        .badge-good {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(45, 212, 191, 0.2);
+            border: 1px solid var(--teal);
+            color: var(--teal);
+            font-weight: 700;
+            font-size: 12px;
+        }
+        .section-title {
+            font-size: 15px;
+            font-weight: 700;
+            margin: 26px 0 12px;
+            color: var(--purple);
+        }
+        .branch-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .branch-pills a, .branch-pills button {
+            padding: 8px 16px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.06);
+            color: var(--text);
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+        .branch-pills a:hover, .branch-pill.active {
+            border-color: var(--cyan);
+            box-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+            background: rgba(34, 211, 238, 0.12);
+        }
+        .glass-panel {
+            border-radius: 16px;
+            padding: 18px;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            margin-bottom: 18px;
+        }
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        .form-row label {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+        }
+        .form-row input, .form-row select {
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(0,0,0,0.35);
+            color: var(--text);
+            min-width: 140px;
+        }
+        .form-row input::placeholder { color: rgba(243,232,255,0.4); }
+        .btn-yellow {
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(135deg, #eab308, #f59e0b);
+            color: #1e1b4b;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .btn-yellow:hover { filter: brightness(1.08); }
+        .btn-sm {
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.08);
+            color: var(--text);
+            cursor: pointer;
+        }
+        .btn-sm.danger { border-color: rgba(248,113,113,0.6); color: #fca5a5; }
+        .btn-sm.edit { border-color: var(--purple); color: var(--purple); }
+        table.data {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        table.data th, table.data td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid rgba(167, 139, 250, 0.2);
+        }
+        table.data th {
+            background: rgba(0,0,0,0.35);
+            font-weight: 700;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--muted);
+        }
+        table.data tr:hover td { background: rgba(167, 139, 250, 0.06); }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 3, 15, 0.75);
+            backdrop-filter: blur(6px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            width: 100%;
+            max-width: 420px;
+            border-radius: 18px;
+            padding: 24px;
+            background: linear-gradient(160deg, #1e1b4b 0%, #0f172a 100%);
+            border: 1px solid var(--border);
+            box-shadow: 0 24px 80px rgba(0,0,0,0.55), 0 0 40px rgba(244, 114, 182, 0.15);
+        }
+        .modal h2 {
+            margin: 0 0 16px;
+            font-size: 1.15rem;
+        }
+        .modal label {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+        .modal input, .modal select {
+            width: 100%;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(0,0,0,0.4);
+            color: var(--text);
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 8px;
+        }
+        .btn-cancel {
+            background: rgba(167, 139, 250, 0.2);
+            border: 1px solid var(--purple);
+            color: var(--purple);
+            padding: 10px 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .mobile-bottom-nav{
+            display:none;
+        }
+        @media (max-width: 768px){
+            .layout{
+                display:block;
+            }
+            .sidebar{
+                display:none;
+            }
+            .main{
+                padding: 14px 12px 84px;
+                overflow-x: hidden;
+            }
+            .top-header{
+                align-items:flex-start;
+                gap:10px;
+                margin-bottom:14px;
+            }
+            .top-actions{
+                width:100%;
+                display:grid;
+                grid-template-columns:1fr;
+                gap:8px;
+            }
+            .dl-group{
+                width:100%;
+                display:grid;
+                grid-template-columns:1fr;
+                gap:8px;
+            }
+            .dl-select, .btn-ghost{
+                width:100%;
+                text-align:center;
+            }
+            .stats-row{
+                grid-template-columns:1fr;
+                gap:10px;
+                margin-bottom:14px;
+            }
+            .glass-panel{
+                padding:12px;
+            }
+            .form-row{
+                display:grid;
+                grid-template-columns:1fr;
+                gap:8px;
+            }
+            .form-row input,
+            .form-row select,
+            .form-row button,
+            .btn-sm{
+                width:100%;
+            }
+            table.data{
+                display:block;
+                overflow-x:auto;
+                -webkit-overflow-scrolling:touch;
+                white-space:nowrap;
+            }
+            .mobile-bottom-nav{
+                position:fixed;
+                left:0;
+                right:0;
+                bottom:0;
+                z-index:1200;
+                display:grid;
+                grid-template-columns:repeat(4, 1fr);
+                gap:6px;
+                padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+                background:rgba(15,23,42,0.94);
+                border-top:1px solid var(--border);
+                backdrop-filter:blur(10px);
+            }
+            .mobile-bottom-nav a{
+                text-decoration:none;
+                color:var(--text);
+                font-size:12px;
+                font-weight:700;
+                text-align:center;
+                padding:9px 6px;
+                border-radius:10px;
+                border:1px solid rgba(255,255,255,0.12);
+                background:rgba(255,255,255,0.06);
+            }
+            .mobile-bottom-nav a.active{
+                border-color:var(--cyan);
+                box-shadow:0 0 14px rgba(34,211,238,.25);
+            }
+        }
+    </style>
+</head>
+<body class="admin-dashboard-page">
+<div class="layout">
+    <nav class="sidebar" aria-label="Main">
+        <a href="/dashboard" class="active" title="Dashboard">⌂</a>
+        <a href="/dashboard" title="Users">👥</a>
+        <a href="/admin/attendance-report?branch=CSE" title="Reports">📊</a>
+        <a href="/logout" title="Logout">⎋</a>
+    </nav>
+
+    <div class="main">
+        <header class="top-header">
+            <h1>Admin Dashboard</h1>
+            <div class="welcome">
+                <div class="avatar" aria-hidden="true"></div>
+                <div>
+                    <div style="font-size:12px;color:var(--muted);">Welcome,</div>
+                    <div style="font-weight:700;">{{ admin_username }}</div>
+                </div>
+            </div>
+            <div class="top-actions">
+                <div class="dl-group">
+                    <select class="dl-select" id="adminDlBranch">
+                        {% for br in admin_branch_list %}
+                        <option value="{{ br }}">{{ br }}</option>
+                        {% endfor %}
+                    </select>
+                    <a href="/download-pdf?branch={{ admin_branch_list[0] }}" class="btn-ghost" id="adminDlBtn">Download report</a>
+                </div>
+                <a href="/logout" class="btn-ghost">Logout</a>
+            </div>
+        </header>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <h3>Total Users</h3>
+                <div class="big">{{ users|length }}</div>
+            </div>
+            <div class="stat-card">
+                <h3>Attendance Records</h3>
+                <div class="big">{{ total_attendance }}</div>
+            </div>
+            <div class="stat-card summary-card">
+                <h3>Summary (all subjects)</h3>
+                <ul>
+                    <li><span>Total Subjects:</span> {{ admin_summary.total_subjects }}</li>
+                    <li><span>Total classes held:</span> {{ admin_summary.total_classes }}</li>
+                    <li><span>Classes present:</span> {{ admin_summary.class_present }}</li>
+                    <li><span>Classes absent:</span> {{ admin_summary.class_absent }}</li>
+                    <li><span>Attendance %:</span> {{ admin_summary.overall_pct }}%</li>
+                </ul>
+                <span class="badge-good">{{ admin_summary.standing }}</span>
+            </div>
+        </div>
+
+        <h2 class="section-title" id="branch-reports">Branch attendance reports</h2>
+        <div class="branch-pills">
+            {% for br in admin_branch_list %}
+            <a href="/admin/attendance-report?branch={{ br }}">{{ br }}</a>
+            <a href="/download-pdf?branch={{ br }}" class="btn-sm" style="text-decoration:none;">Download {{ br }}</a>
+            {% endfor %}
+        </div>
+
+        <h2 class="section-title">Manage branch &amp; subjects</h2>
+        <div class="glass-panel">
+            <form id="addSubjectForm" action="/admin/add-subject" method="post" class="form-row">
+                <input type="hidden" name="branch" id="subjectBranchField" value="CSE" required>
+                <label>Subject name
+                    <input type="text" name="subject_name" placeholder="e.g. Data Structures" required>
+                </label>
+                <label>Subject code
+                    <input type="text" name="subject_code" placeholder="CSE101">
+                </label>
+                <label>Credit
+                    <input type="text" name="subject_credit" placeholder="3.0" style="width:90px;">
+                </label>
+                <button type="submit" class="btn-yellow">Add Subject</button>
+            </form>
+            <p style="margin:12px 0 0;font-size:12px;color:var(--muted);">Select branch:</p>
+            <div class="branch-pills" id="subjectBranchPills">
+                {% for br in admin_branch_list %}
+                <button type="button" class="branch-pill {% if loop.first %}active{% endif %}" data-branch="{{ br }}">{{ br }}</button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <h2 class="section-title">Add teacher</h2>
+        <div class="glass-panel">
+            <form action="/admin/create-user" method="post" class="form-row">
+                <input type="text" name="username" placeholder="Username" required style="min-width:160px;">
+                <input type="password" name="password" placeholder="Password" required style="min-width:160px;">
+                <select name="branch" id="teacherBranchSelect" required>
+                    <option value="" disabled selected>Select branch</option>
+                    {% for br in admin_branch_list %}
+                    <option value="{{ br }}">{{ br }}</option>
+                    {% endfor %}
+                </select>
+                <div id="teacherSubjectsDiv" style="display:none;flex-direction:column;gap:8px;">
+                    <select id="teacherSubjectsSelect" name="subject_id" class="select-btn" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(0,0,0,0.35);color:var(--text);">
+                        <option value="">— Subject (optional) —</option>
+                    </select>
+                    <input type="text" name="faculty_name" placeholder="Faculty name (e.g. Dr. A.H Khan)" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(0,0,0,0.35);color:var(--text);min-width:260px;">
+                </div>
+                <input type="hidden" name="role" value="teacher">
+                <button type="submit" class="btn-yellow">Add Teacher</button>
+            </form>
+        </div>
+
+        <h2 class="section-title" id="all-accounts">All accounts</h2>
+        <table class="data">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>{{ u.username }}</td>
+                    <td>{{ u.role }}</td>
+                    <td>
+                        {% if u.username != admin_username %}
+                        <form action="/admin/delete-user" method="post" style="display:inline;" onsubmit="return confirm('Delete this user? Teachers lose all subject assignments.');">
+                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                            <button type="submit" class="btn-sm danger">Delete</button>
+                        </form>
+                        {% else %}
+                        <span style="color:var(--muted);font-size:12px;">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h2 class="section-title">Teachers &amp; assigned subjects</h2>
+        <table class="data">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Username</th>
+                    <th>Branch</th>
+                    <th>Code</th>
+                    <th>Subject</th>
+                    <th>Faculty</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in teacher_roster %}
+                <tr>
+                    <td>{{ row.row_num }}</td>
+                    <td>{{ row.username }}</td>
+                    <td>{{ row.branch }}</td>
+                    <td>{{ row.subject_code }}</td>
+                    <td>{{ row.subject_name }}</td>
+                    <td>{{ row.faculty_display }}</td>
+                    <td>
+                        <button type="button" class="btn-sm edit"
+                            data-assignment-id="{{ row.assignment_id }}"
+                            data-user-id="{{ row.teacher_id }}"
+                            data-username="{{ row.username|e }}"
+                            data-faculty="{{ row.faculty_name|e }}">Edit</button>
+                        <form action="/admin/delete-assignment" method="post" style="display:inline;margin-left:6px;" onsubmit="return confirm('Remove this subject from the teacher? The subject becomes available for a new assignment.');">
+                            <input type="hidden" name="assignment_id" value="{{ row.assignment_id }}">
+                            <button type="submit" class="btn-sm danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" style="color:var(--muted);">No teacher–subject assignments yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h2 class="section-title">Subjects by branch</h2>
+        <table class="data">
+            <thead>
+                <tr><th>Branch</th><th>Subjects</th></tr>
+            </thead>
+            <tbody>
+                {% for br, subs in subjects_by_branch.items()|sort %}
+                <tr>
+                    <td>{{ br }}</td>
+                    <td>
+                        {% for s in subs %}
+                        <span>{{ s.name }}{% if s.code %} ({{ s.code }}){% endif %}{% if not loop.last %}, {% endif %}</span>
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-overlay" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal">
+        <h2 id="editModalTitle">Edit teacher</h2>
+        <form id="editModalForm" action="/admin/update-teacher-modal" method="post">
+            <input type="hidden" name="user_id" id="modalUserId">
+            <input type="hidden" name="assignment_id" id="modalAssignmentId">
+            <label>Current username</label>
+            <input type="text" id="modalCurrentUser" readonly style="opacity:0.75;">
+            <label>New username</label>
+            <input type="text" name="new_username" id="modalNewUsername" required>
+            <label>New password <span style="font-weight:400;opacity:0.7;">(optional — leave blank to keep)</span></label>
+            <input type="password" name="new_password" id="modalNewPassword" autocomplete="new-password">
+            <label>Faculty name</label>
+            <input type="text" name="faculty_name" id="modalFaculty" list="facultyPresetsList" placeholder="e.g. Dr. A.H Khan">
+            <datalist id="facultyPresetsList"></datalist>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="modalCancel">Cancel</button>
+                <button type="submit" class="btn-yellow">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script id="subjectsByBranchJson" type="application/json">{{ subjects_by_branch_json | safe }}</script>
+<script id="unassignedSubjectsByBranchJson" type="application/json">{{ unassigned_subjects_by_branch_json | safe }}</script>
+<script id="facultyPresetsJson" type="application/json">{{ faculty_presets_json | safe }}</script>
+<script>
+(function () {
+    const subjectsByBranch = JSON.parse(document.getElementById("subjectsByBranchJson")?.textContent || "{}");
+    const unassignedSubjectsByBranch = JSON.parse(document.getElementById("unassignedSubjectsByBranchJson")?.textContent || "{}");
+    const facultyPresets = JSON.parse(document.getElementById("facultyPresetsJson")?.textContent || "[]");
+    const datalist = document.getElementById("facultyPresetsList");
+    facultyPresets.forEach(function (name) {
+        const o = document.createElement("option");
+        o.value = name;
+        datalist.appendChild(o);
+    });
+
+    const branchField = document.getElementById("subjectBranchField");
+    document.querySelectorAll("#subjectBranchPills .branch-pill").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            document.querySelectorAll("#subjectBranchPills .branch-pill").forEach(function (b) { b.classList.remove("active"); });
+            btn.classList.add("active");
+            branchField.value = btn.getAttribute("data-branch");
+        });
+    });
+
+    const teacherBranchSelect = document.getElementById("teacherBranchSelect");
+    const teacherSubjectsDiv = document.getElementById("teacherSubjectsDiv");
+    const teacherSubjectsSelect = document.getElementById("teacherSubjectsSelect");
+
+    function onTeacherBranchChange() {
+        const b = teacherBranchSelect.value;
+        const list = (unassignedSubjectsByBranch && unassignedSubjectsByBranch[b]) ? unassignedSubjectsByBranch[b] : [];
+        teacherSubjectsSelect.innerHTML = "";
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "— Subject (optional) —";
+        teacherSubjectsSelect.appendChild(placeholder);
+        list.forEach(function (s) {
+            const opt = document.createElement("option");
+            opt.value = s.id;
+            opt.textContent = s.name + (s.code ? " (" + s.code + ")" : "");
+            teacherSubjectsSelect.appendChild(opt);
+        });
+        teacherSubjectsDiv.style.display = b ? "flex" : "none";
+    }
+    teacherBranchSelect.addEventListener("change", onTeacherBranchChange);
+    onTeacherBranchChange();
+
+    const overlay = document.getElementById("editModal");
+    document.getElementById("modalCancel").addEventListener("click", function () {
+        overlay.classList.remove("open");
+    });
+    overlay.addEventListener("click", function (e) {
+        if (e.target === overlay) overlay.classList.remove("open");
+    });
+
+    document.querySelectorAll(".btn-sm.edit").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            document.getElementById("modalUserId").value = btn.getAttribute("data-user-id");
+            document.getElementById("modalAssignmentId").value = btn.getAttribute("data-assignment-id");
+            const un = btn.getAttribute("data-username");
+            document.getElementById("modalCurrentUser").value = un;
+            document.getElementById("modalNewUsername").value = un;
+            document.getElementById("modalNewPassword").value = "";
+            document.getElementById("modalFaculty").value = btn.getAttribute("data-faculty") || "";
+            overlay.classList.add("open");
+        });
+    });
+
+    // Admin dashboard PDF download: branch selector.
+    const dlSel = document.getElementById("adminDlBranch");
+    const dlBtn = document.getElementById("adminDlBtn");
+    function syncDlHref() {
+        if (!dlSel || !dlBtn) return;
+        const br = dlSel.value || "";
+        dlBtn.setAttribute("href", br ? (`/download-pdf?branch=${encodeURIComponent(br)}`) : "/download-pdf");
+    }
+    dlSel?.addEventListener("change", syncDlHref);
+    syncDlHref();
+})();
+</script>
+<script src="/static/pwa.js"></script>
+<nav class="mobile-bottom-nav" aria-label="Admin mobile navigation">
+    <a href="/dashboard" class="active">Dashboard</a>
+    <a href="#branch-reports">Attendance</a>
+    <a href="#all-accounts">Reports</a>
+    <a href="/logout">Logout</a>
+</nav>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="manifest" href="/static/manifest.webmanifest">
+    <meta name="theme-color" content="#5f0fff">
+    <link rel="icon" href="/static/icons/icon-192.svg" type="image/svg+xml">
+    <title>Attendance Management System</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="container">
+    <h1>Attendance Management System</h1>
+
+    <div class="card">
+        <h2>Add Student</h2>
+        <input type="text" id="name" placeholder="Student Name">
+        <input type="number" id="roll" placeholder="Roll Number">
+        <button onclick="addStudent()">Add Student</button>
+    </div>
+
+    <div class="card">
+        <h2>Student List</h2>
+        <div id="studentList"></div>
+    </div>
+</div>
+
+<script src="/static/script.js"></script>
+<script src="/static/pwa.js"></script>
+</body>
+</html>

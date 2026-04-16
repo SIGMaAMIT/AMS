@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="manifest" href="/static/manifest.webmanifest">
+    <meta name="theme-color" content="#5f0fff">
+    <link rel="icon" href="/static/icons/icon-192.svg" type="image/svg+xml">
+    <title>Live Attendance Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='dashboard.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="dashboard">
+    <div class="sidebar">
+        <h2>📚 Teacher Panel</h2>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/live-attendance">Live Attendance</a>
+        <a href="/logout">Logout</a>
+    </div>
+
+    <div class="main">
+        <div class="live-header">
+            <div class="live-header-left">
+                <h1>Live Attendance Dashboard</h1>
+                <p class="live-subtitle">Mark attendance instantly and see graphs update in real-time.</p>
+            </div>
+
+            <div class="live-date-card">
+                <label for="dateInput">Today's date</label>
+                <input id="dateInput" type="date" value="{{ selected_date }}">
+                <button id="applyDateBtn" type="button">Apply</button>
+            </div>
+        </div>
+
+        <div class="live-grid">
+            <div class="live-summary">
+                <div class="summary-cards">
+                    <div class="stat-card glass">
+                        <div class="stat-label">Total Students</div>
+                        <div class="stat-value" id="card-total">{{ total_students }}</div>
+                    </div>
+
+                    <div class="stat-card glass stat-green">
+                        <div class="stat-label">Present (P)</div>
+                        <div class="stat-value" id="card-P">{{ counts["P"] }}</div>
+                    </div>
+
+                    <div class="stat-card glass stat-red">
+                        <div class="stat-label">Absent (A)</div>
+                        <div class="stat-value" id="card-A">{{ counts["A"] }}</div>
+                    </div>
+
+                    <div class="stat-card glass stat-blue">
+                        <div class="stat-label">Leave (L)</div>
+                        <div class="stat-value" id="card-L">{{ counts["L"] }}</div>
+                    </div>
+
+                    <div class="stat-card glass stat-yellow">
+                        <div class="stat-label">Week Off (WO)</div>
+                        <div class="stat-value" id="card-WO">{{ counts["WO"] }}</div>
+                    </div>
+
+                    <div class="stat-card glass stat-grey">
+                        <div class="stat-label">Not Marked (DM)</div>
+                        <div class="stat-value" id="card-DM">{{ counts["DM"] }}</div>
+                    </div>
+                </div>
+
+                <div class="live-donuts">
+                    <div class="donut-box">
+                        <canvas id="donut-present" height="120"></canvas>
+                    </div>
+                    <div class="donut-box">
+                        <canvas id="donut-absent" height="120"></canvas>
+                    </div>
+                    <div class="donut-box">
+                        <canvas id="donut-leave" height="120"></canvas>
+                    </div>
+                </div>
+
+                <div class="live-progress">
+                    <div class="progress-row">
+                        <div class="progress-label">Present %</div>
+                        <div class="progress-bar"><div class="progress-fill progress-green" id="bar-P"></div></div>
+                        <div class="progress-value" id="pct-P">{{ present_pct }}</div>
+                    </div>
+                    <div class="progress-row">
+                        <div class="progress-label">Absent %</div>
+                        <div class="progress-bar"><div class="progress-fill progress-red" id="bar-A"></div></div>
+                        <div class="progress-value" id="pct-A">{{ absent_pct }}</div>
+                    </div>
+                    <div class="progress-row">
+                        <div class="progress-label">Leave %</div>
+                        <div class="progress-bar"><div class="progress-fill progress-blue" id="bar-L"></div></div>
+                        <div class="progress-value" id="pct-L">{{ leave_pct }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="live-table-panel">
+                <div class="live-table-tools">
+                    <input id="searchInput" type="text" placeholder="Search by name or roll no...">
+                    <select id="sectionFilter">
+                        <option value="">All Sections</option>
+                        {% for sec in sections %}
+                        <option value="{{ sec }}" {% if selected_branch==sec %}selected{% endif %}>{{ sec }}</option>
+                        {% endfor %}
+                    </select>
+                    <button id="resetAllBtn" type="button" class="btn-secondary">Reset All</button>
+                </div>
+
+                <div class="table-container" style="margin-top:12px;">
+                    <table class="live-table">
+                        <thead>
+                        <tr>
+                            <th>Roll Number</th>
+                            <th>Student Name</th>
+                            <th>Class / Section</th>
+                            <th>Attendance Status</th>
+                        </tr>
+                        </thead>
+                        <tbody id="studentsBody">
+                        {% for s in students %}
+                        <tr data-student-id="{{ s.id }}" data-section="{{ s.section }}">
+                            <td>{{ s.roll_no }}</td>
+                            <td class="student-name">{{ s.name }}</td>
+                            <td>{{ s.section }}</td>
+                            <td>
+                                <div class="live-status-group" data-current-code="{{ s.code }}">
+                                    <button type="button" class="live-status-btn btn-P" data-code="P" title="Present (P)">P</button>
+                                    <button type="button" class="live-status-btn btn-A" data-code="A" title="Absent (A)">A</button>
+                                    <button type="button" class="live-status-btn btn-L" data-code="L" title="Leave (L)">L</button>
+                                    <button type="button" class="live-status-btn btn-WO" data-code="WO" title="Week Off (WO)">WO</button>
+                                    <button type="button" class="live-status-btn btn-DM" data-code="DM" title="Default / Not Marked (DM)">DM</button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const selectedBranch = "{{ selected_branch }}";
+    const selectedDate = "{{ selected_date }}";
+
+    const initialPercent = {
+        P: Number('{{ present_pct }}') || 0,
+        A: Number('{{ absent_pct }}') || 0,
+        L: Number('{{ leave_pct }}') || 0
+    };
+
+    function setText(id, value) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    }
+
+    function setProgress(barId, pct) {
+        const el = document.getElementById(barId);
+        if (!el) return;
+        el.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    }
+
+    function getDonutConfig(color) {
+        return {
+            type: "doughnut",
+            data: {
+                labels: ["Marked", "Remaining"],
+                datasets: [{
+                    data: [0, 100],
+                    backgroundColor: [color, "#eaf0fb"],
+                    borderWidth: 0,
+                    hoverBackgroundColor: [color, "#eaf0fb"],
+                }]
+            },
+            options: {
+                responsive: true,
+                animation: { duration: 500, easing: "easeOutQuart" },
+                cutout: "70%",
+                plugins: { legend: { display: false }, tooltip: { enabled: true } },
+            }
+        };
+    }
+
+    const donutPresent = new Chart(document.getElementById("donut-present"), getDonutConfig("#28a745"));
+    const donutAbsent = new Chart(document.getElementById("donut-absent"), getDonutConfig("#dc3545"));
+    const donutLeave = new Chart(document.getElementById("donut-leave"), getDonutConfig("#2f80ed"));
+
+    function updateDonuts(pctObj) {
+        donutPresent.data.datasets[0].data = [pctObj.P, 100 - pctObj.P];
+        donutAbsent.data.datasets[0].data = [pctObj.A, 100 - pctObj.A];
+        donutLeave.data.datasets[0].data = [pctObj.L, 100 - pctObj.L];
+        donutPresent.update();
+        donutAbsent.update();
+        donutLeave.update();
+    }
+
+    function applyRowLock(rowEl, currentCode) {
+        const group = rowEl.querySelector(".live-status-group");
+        if (!group) return;
+        group.dataset.currentCode = currentCode;
+
+        const btns = rowEl.querySelectorAll(".live-status-btn");
+        btns.forEach((btn) => {
+            const code = btn.dataset.code;
+            btn.classList.remove("active");
+            btn.disabled = false;
+            btn.style.opacity = "";
+
+            if (code === currentCode) {
+                btn.classList.add("active");
+            }
+        });
+    }
+
+    function initRowStates() {
+        document.querySelectorAll(".live-table tbody tr").forEach((tr) => {
+            const group = tr.querySelector(".live-status-group");
+            if (!group) return;
+            const code = group.dataset.currentCode || "DM";
+            applyRowLock(tr, code);
+        });
+    }
+
+    async function markStatus(studentId, statusCode, rowEl) {
+        const group = rowEl.querySelector(".live-status-group");
+        if (!group) return;
+        const btns = rowEl.querySelectorAll(".live-status-btn");
+        btns.forEach((b) => b.disabled = true);
+
+        try {
+            const res = await fetch("/api/live/attendance/mark", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    student_id: studentId,
+                    status_code: statusCode,
+                    date: selectedDate,
+                    branch: ((sectionFilter?.value || selectedBranch) || null)
+                })
+            });
+            if (!res.ok) throw new Error("Request failed");
+            const data = await res.json();
+
+            // Update row state
+            applyRowLock(rowEl, data.student_code || "DM");
+
+            // Update summary cards
+            const c = data.counts || {};
+            setText("card-total", data.total_students ?? 0);
+            setText("card-P", c.P ?? 0);
+            setText("card-A", c.A ?? 0);
+            setText("card-L", c.L ?? 0);
+            setText("card-WO", c.WO ?? 0);
+            setText("card-DM", c.DM ?? 0);
+
+            // Update charts/progress (based on P/A/L only)
+            const pctObj = {P: data.present_pct ?? 0, A: data.absent_pct ?? 0, L: data.leave_pct ?? 0};
+            setText("pct-P", pctObj.P);
+            setText("pct-A", pctObj.A);
+            setText("pct-L", pctObj.L);
+            setProgress("bar-P", pctObj.P);
+            setProgress("bar-A", pctObj.A);
+            setProgress("bar-L", pctObj.L);
+            updateDonuts(pctObj);
+        } catch (e) {
+            console.error(e);
+            alert("Failed to mark attendance. Please try again.");
+        } finally {
+            // Reapply row lock for safety.
+            const current = rowEl.querySelector(".live-status-group")?.dataset.currentCode || "DM";
+            applyRowLock(rowEl, current);
+        }
+    }
+
+    // Hook buttons
+    document.querySelectorAll(".live-table tbody tr").forEach((rowEl) => {
+        const studentId = Number(rowEl.dataset.studentId);
+        rowEl.querySelectorAll(".live-status-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const statusCode = btn.dataset.code;
+                const group = rowEl.querySelector(".live-status-group");
+                const currentCode = group?.dataset.currentCode || "DM";
+                if (statusCode === currentCode) return;
+                markStatus(studentId, statusCode, rowEl);
+            });
+        });
+    });
+
+    // Search + filter
+    const searchInput = document.getElementById("searchInput");
+    const sectionFilter = document.getElementById("sectionFilter");
+    function applyFilters() {
+        const q = (searchInput.value || "").trim().toLowerCase();
+        const sec = sectionFilter.value;
+        document.querySelectorAll(".live-table tbody tr").forEach((tr) => {
+            const name = (tr.querySelector(".student-name")?.textContent || "").toLowerCase();
+            const roll = (tr.querySelector("td")?.textContent || "").toLowerCase();
+            const section = tr.dataset.section || "";
+            const okSearch = !q || name.includes(q) || roll.includes(q);
+            const okSec = !sec || section === sec;
+            tr.style.display = (okSearch && okSec) ? "" : "none";
+        });
+    }
+    searchInput.addEventListener("input", applyFilters);
+    sectionFilter.addEventListener("change", applyFilters);
+    applyFilters();
+
+    // Reset All (sets DM for all rows currently rendered)
+    document.getElementById("resetAllBtn").addEventListener("click", async () => {
+        const visibleRows = Array.from(document.querySelectorAll(".live-table tbody tr"))
+            .filter((tr) => tr.style.display !== "none");
+
+        for (const tr of visibleRows) {
+            const studentId = Number(tr.dataset.studentId);
+            await markStatus(studentId, "DM", tr);
+        }
+    });
+
+    // Date apply
+    document.getElementById("applyDateBtn").addEventListener("click", () => {
+        const newDate = document.getElementById("dateInput").value;
+        const branchParam = selectedBranch ? `&branch=${encodeURIComponent(selectedBranch)}` : "";
+        window.location.href = `/live-attendance?selected_date=${encodeURIComponent(newDate)}${branchParam}`;
+    });
+
+    // Initial render
+    initRowStates();
+    updateDonuts(initialPercent);
+    setProgress("bar-P", initialPercent.P);
+    setProgress("bar-A", initialPercent.A);
+    setProgress("bar-L", initialPercent.L);
+</script>
+<script src="/static/pwa.js"></script>
+</body>
+</html>
+

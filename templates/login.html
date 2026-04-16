@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="manifest" href="/static/manifest.webmanifest">
+    <meta name="theme-color" content="#5f0fff">
+    <link rel="icon" href="/static/icons/icon-192.svg" type="image/svg+xml">
+    <title>Sign in - Student Attendance</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-1: #f4f9ff;
+            --bg-2: #e5f2ff;
+            --bg-3: #d7eaff;
+            --ink: #10355f;
+            --muted: #607896;
+            --card-bg: rgba(255, 255, 255, 0.46);
+            --soft-border: rgba(255, 255, 255, 0.34);
+            --inner-stroke: rgba(120, 170, 226, 0.30);
+            --blue: #1170d3;
+            --cyan: #27b8ff;
+            --error-bg: #fff1f2;
+            --error-text: #be123c;
+            --ok-bg: #e7fbef;
+            --ok-text: #047857;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: var(--ink);
+            font-family: "Inter", system-ui, sans-serif;
+            background:
+                radial-gradient(34rem 22rem at 8% 8%, rgba(255,255,255,.92), transparent 70%),
+                radial-gradient(26rem 18rem at 94% 92%, rgba(154, 198, 248, .45), transparent 72%),
+                linear-gradient(145deg, var(--bg-1), var(--bg-2) 58%, var(--bg-3));
+        }
+        .bg-layer { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+        .blob {
+            position: absolute;
+            border-radius: 999px;
+            transition: transform .2s linear;
+            filter: blur(2px);
+        }
+        .blob.one { width: 330px; height: 330px; left: -90px; top: -80px; background: radial-gradient(circle at 30% 35%, #9ec8fca0, #80b6ed33); }
+        .blob.two { width: 430px; height: 430px; right: -140px; bottom: -140px; background: radial-gradient(circle at 65% 40%, #9bd2ff8e, #81bff03a); }
+        .blob.three { width: 160px; height: 160px; right: 25%; top: 12%; background: radial-gradient(circle at 45% 40%, #e3f3ff, #a9cff66b); }
+        .cursor-glow {
+            position: fixed;
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(102,175,255,.24) 0%, rgba(102,175,255,.03) 65%, transparent 72%);
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            z-index: 1;
+            mix-blend-mode: screen;
+        }
+        .page {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            position: relative;
+            z-index: 2;
+        }
+        .panel {
+            width: min(1200px, 100%);
+            display: grid;
+            grid-template-columns: minmax(360px, 440px) 1fr;
+            align-items: center;
+            gap: 24px;
+        }
+        .glass-card {
+            position: relative;
+            border-radius: 20px;
+            border: 1px solid var(--soft-border);
+            background: linear-gradient(145deg, rgba(255,255,255,.66), var(--card-bg));
+            backdrop-filter: blur(20px) saturate(145%);
+            -webkit-backdrop-filter: blur(20px) saturate(145%);
+            box-shadow:
+                0 8px 32px rgba(0,0,0,.10),
+                0 18px 45px rgba(28, 95, 166, .14),
+                inset 0 1px rgba(255,255,255,.42),
+                inset 0 0 0 1px var(--inner-stroke);
+            transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+            overflow: hidden;
+        }
+        .glass-card::before {
+            content: "";
+            position: absolute;
+            inset: -1px;
+            border-radius: inherit;
+            background: linear-gradient(125deg, rgba(255,255,255,.62), rgba(150,203,255,.24), rgba(255,255,255,.18));
+            opacity: .6;
+            filter: blur(10px);
+            z-index: 0;
+            pointer-events: none;
+        }
+        .glass-card > * { position: relative; z-index: 1; }
+        .glass-card:hover {
+            transform: translateY(-4px) scale(1.02);
+            border-color: rgba(187, 223, 255, 0.65);
+            box-shadow:
+                0 8px 32px rgba(0,0,0,.10),
+                0 26px 58px rgba(28, 95, 166, .24),
+                inset 0 1px rgba(255,255,255,.55),
+                inset 0 0 0 1px rgba(126, 188, 245, .45),
+                0 0 0 4px rgba(82, 163, 241, .16);
+        }
+        .auth-card { padding: 30px 24px 24px; animation: riseIn .75s ease both; }
+        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .logo {
+            width: 42px; height: 42px; border-radius: 12px;
+            display: grid; place-items: center; color: #fff;
+            background: linear-gradient(145deg, var(--cyan), var(--blue));
+            box-shadow: 0 10px 20px rgba(21, 109, 205, .35);
+            transition: transform .25s ease;
+        }
+        .brand:hover .logo { transform: rotate(-6deg) scale(1.07); }
+        .brand-text { font-size: .82rem; font-weight: 800; letter-spacing: .08em; line-height: 1.2; }
+        h1 { margin: 0; color: #165ea6; font-size: 2.02rem; letter-spacing: -.03em; }
+        .subtitle { margin: 8px 0 16px; color: var(--muted); font-weight: 500; }
+        .notice { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: .84rem; border: 1px solid; }
+        .notice.error { background: var(--error-bg); color: var(--error-text); border-color: #fecdd3; }
+        .notice.ok { background: var(--ok-bg); color: var(--ok-text); border-color: #94f1c3; }
+        .field { margin-bottom: 12px; }
+        .field label { display: block; margin-bottom: 7px; font-size: .82rem; font-weight: 600; color: #224f84; }
+        .input-wrap {
+            display: flex; align-items: center;
+            border: 1px solid #cddff3;
+            border-radius: 14px;
+            background: rgba(255,255,255,.72);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.86), inset 0 -2px 6px rgba(130, 176, 224, .12);
+            transition: .25s ease;
+        }
+        .input-wrap:hover { border-color: #a5c9ef; box-shadow: 0 0 0 3px rgba(73, 155, 238, .12), inset 0 1px 0 rgba(255,255,255,.9); }
+        .input-wrap:focus-within {
+            border-color: #5caeff;
+            box-shadow: 0 0 0 4px rgba(82, 167, 248, .18), 0 10px 22px rgba(59, 130, 246, .12), inset 0 1px 0 #fff;
+            transform: translateY(-1px);
+        }
+        .icon { width: 44px; display: grid; place-items: center; color: #5e7592; transition: .25s ease; }
+        .input-wrap:hover .icon { color: #1d6fc0; transform: scale(1.08); }
+        .input-wrap input, .input-wrap select {
+            width: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            color: #193d68;
+            padding: 12px 12px 12px 0;
+            font: inherit;
+        }
+        .pw-wrap { position: relative; }
+        .pw-wrap input { padding-right: 40px; }
+        .toggle-pw {
+            position: absolute;
+            right: 5px; top: 50%;
+            transform: translateY(-50%);
+            width: 34px; height: 34px; border: none; background: transparent;
+            cursor: pointer; color: #637995; transition: .2s ease;
+        }
+        .toggle-pw:hover { color: #1f6fbe; transform: translateY(-50%) scale(1.1); }
+        .meta-row { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 15px; gap: 8px; }
+        .remember { display: inline-flex; align-items: center; gap: 8px; font-size: .82rem; color: #4c6585; cursor: pointer; user-select: none; }
+        .remember input {
+            appearance: none; width: 16px; height: 16px; margin: 0;
+            border: 1.4px solid #9ebddd; border-radius: 4px; background: #fff; position: relative; transition: .2s ease;
+        }
+        .remember input:checked { background: linear-gradient(145deg, var(--cyan), var(--blue)); border-color: #1f7ed8; animation: tickPop .3s ease; }
+        .remember input:checked::after { content: ""; position: absolute; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); left: 5px; top: 2px; }
+        .forgot { color: #1a77cf; text-decoration: none; font-size: .84rem; font-weight: 600; }
+        .btn {
+            width: 100%;
+            border: none;
+            border-radius: 999px;
+            padding: 14px 20px;
+            font: inherit;
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(105deg, #0a5fb4 0%, #1495e3 42%, #41ceff 74%, #0a5fb4 100%);
+            background-size: 220% 220%;
+            box-shadow: 0 12px 24px rgba(32, 116, 198, .30), inset 0 1px 0 rgba(255,255,255,.55);
+            transition: .25s ease;
+            animation: shimmer 4s linear infinite;
+        }
+        .btn::before {
+            content: "";
+            position: absolute;
+            left: 18px; right: 18px; top: 2px;
+            height: 1px;
+            border-radius: 999px;
+            background: rgba(255,255,255,.66);
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 18px 28px rgba(32,116,198,.38), 0 0 0 4px rgba(90,171,250,.16), inset 0 1px 0 rgba(255,255,255,.75);
+            filter: saturate(1.12);
+        }
+        .ripple { position: absolute; border-radius: 50%; transform: scale(0); background: rgba(255,255,255,.44); animation: ripple .6s linear; pointer-events: none; }
+        .foot { margin: 15px 0 0; text-align: center; color: var(--muted); font-size: .92rem; }
+        .foot a { color: #156ec8; text-decoration: none; font-weight: 700; }
+        .small { margin: 9px 0 0; text-align: center; color: #7f93ad; font-size: .75rem; }
+        .showcase { min-height: 610px; position: relative; perspective: 1200px; animation: riseIn .95s ease .1s both; }
+        .float-card { position: absolute; transform-style: preserve-3d; will-change: transform; animation: floatY 4.8s ease-in-out infinite; }
+        .float-card.large { width: 340px; right: 38px; top: 26px; --r: -11deg; animation-delay: -.3s; }
+        .float-card.live { width: 315px; left: 48px; top: 226px; --r: -11deg; animation-delay: -1.2s; }
+        .float-card.schedule { width: 266px; right: 34px; top: 312px; --r: -11deg; animation-delay: -.7s; }
+        .float-card.id { width: 258px; left: 145px; top: 427px; --r: -11deg; animation-delay: -1.8s; }
+        .card-body { padding: 16px; color: #204267; }
+        .card-h { display: flex; justify-content: space-between; align-items: center; font-size: .95rem; font-weight: 700; margin-bottom: 10px; }
+        .stats { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+        .dot.ok { background: #22c55e; } .dot.bad { background: #ef4444; } .dot.warn { background: #38bdf8; }
+        .ring {
+            --pct: 75;
+            width: 84px; height: 84px; border-radius: 50%;
+            display: grid; place-items: center;
+            background: conic-gradient(#22c55e calc(var(--pct) * 1%), #facc15 calc(var(--pct) * 1%) 86%, #ef4444 86% 100%);
+            animation: ringGrow 1.1s ease both;
+        }
+        .ring-inner { width: 60px; height: 60px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: .85rem; font-weight: 800; color: #3a4f68; }
+        .pulse-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 0 #22c55e80; animation: pulse 1.8s infinite; }
+        .line { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: .88rem; }
+        .sub { color: #6682a4; font-size: .76rem; margin-top: 2px; }
+        .badge { border-radius: 999px; padding: 4px 10px; font-size: .72rem; font-weight: 700; background: #e6f6ee; color: #0f8e56; }
+        .badge.red { background: #ffefef; color: #d74f4f; }
+        .schedule-row { margin-top: 8px; border: 1px solid #d7e8fb; border-radius: 12px; padding: 8px 10px; background: rgba(255,255,255,.58); font-size: .85rem; display: flex; gap: 8px; }
+        .schedule-row .time { font-weight: 700; color: #175792; }
+        .id-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .avatar {
+            width: 44px; height: 44px; border-radius: 14px;
+            background: linear-gradient(145deg, #c8e8ff, #83c8f9);
+            border: 2px solid #fff;
+            box-shadow: 0 8px 16px rgba(50, 148, 221, .22);
+            display: grid; place-items: center;
+            font-weight: 800; color: #105188;
+        }
+        .id-name { font-weight: 800; letter-spacing: .03em; }
+        .course-btn {
+            margin-top: 12px; border: none; width: 100%; border-radius: 999px;
+            background: linear-gradient(100deg, #1f78d2, #22b4ff);
+            color: #fff; font-weight: 700; padding: 8px 10px; font-size: .82rem;
+        }
+        @keyframes shimmer { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+        @keyframes riseIn { 0% { opacity: 0; transform: translateY(24px); } 100% { opacity: 1; transform: translateY(0); } }
+        @keyframes floatY { 0%,100% { transform: translateY(0) rotate(var(--r, -11deg)); } 50% { transform: translateY(-9px) rotate(var(--r, -11deg)); } }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 #22c55e60; } 75% { box-shadow: 0 0 0 12px #22c55e00; } 100% { box-shadow: 0 0 0 0 #22c55e00; } }
+        @keyframes tickPop { 0% { transform: scale(.8); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+        @keyframes ripple { to { transform: scale(4); opacity: 0; } }
+        @keyframes ringGrow { from { filter: saturate(.7); clip-path: inset(0 0 100% 0); } to { filter: saturate(1); clip-path: inset(0 0 0 0); } }
+        @media (max-width: 980px) { .panel { grid-template-columns: 1fr; } .showcase { display: none; } }
+    </style>
+</head>
+<body>
+<div class="bg-layer" aria-hidden="true">
+    <div class="blob one" data-parallax="0.018"></div>
+    <div class="blob two" data-parallax="-0.015"></div>
+    <div class="blob three" data-parallax="0.024"></div>
+</div>
+<div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+<main class="page">
+    <section class="panel">
+        <article class="glass-card auth-card">
+            <div class="brand">
+                <div class="logo" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                </div>
+                <div class="brand-text">STUDENT<br>ATTENDANCE</div>
+            </div>
+            <h1>Welcome Back!</h1>
+            <p class="subtitle">Sign in to your account</p>
+            {% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+            {% if registered %}<div class="notice ok">Registration successful. Please login with your new account.</div>{% endif %}
+            <form method="post" id="loginForm">
+                <div class="field">
+                    <label for="roleSelect">Role</label>
+                    <div class="input-wrap">
+                        <span class="icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg></span>
+                        <select name="role" id="roleSelect" required><option value="admin">Admin</option><option value="teacher">Teacher</option><option value="student">Student</option></select>
+                    </div>
+                </div>
+                <div class="field" id="branchFieldWrap" style="display:none;">
+                    <label for="branchSelect">Branch</label>
+                    <div class="input-wrap">
+                        <span class="icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+                        <select name="branch" id="branchSelect"><option value="">Select Branch</option><option value="CSE">CSE</option><option value="EEE">EEE</option><option value="MECH">MECH</option><option value="CIVIL">CIVIL</option></select>
+                    </div>
+                </div>
+                <div class="field" id="subjectFieldWrap" style="display:none;">
+                    <label for="subjectSelect">Subject</label>
+                    <div class="input-wrap">
+                        <span class="icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+                        <select name="subject_id" id="subjectSelect"><option value="">Select Subject</option></select>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="usernameInput">Username</label>
+                    <div class="input-wrap">
+                        <span class="icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
+                        <input type="text" name="username" id="usernameInput" placeholder="user@example.com" autocomplete="username" required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="passwordInput">Password</label>
+                    <div class="input-wrap pw-wrap">
+                        <span class="icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                        <input type="password" name="password" id="passwordInput" placeholder="••••••••" autocomplete="current-password" required>
+                        <button type="button" class="toggle-pw" id="togglePw" aria-label="Show password"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <label class="remember"><input type="checkbox"><span>Remember me</span></label>
+                    <a href="#" class="forgot js-no-nav">Forgot Password?</a>
+                </div>
+                <button type="submit" class="btn" id="signinBtn">Sign In</button>
+            </form>
+            <p class="foot">Don't have an account? <a href="/register">Sign Up</a></p>
+            <p class="small">Powered by Student Attendance</p>
+        </article>
+        <aside class="showcase" aria-hidden="true">
+            <div class="glass-card float-card large" data-tilt data-rotate="-11deg"><div class="card-body"><div class="card-h"><span>Attendance Overview</span><span style="font-size:.75rem;color:#7a93ac;">Today</span></div><div class="stats"><div style="font-size:.88rem;line-height:1.85;"><div><span class="dot ok"></span>180 Present</div><div><span class="dot bad"></span>40 Absent</div><div><span class="dot warn"></span>10 Late</div></div><div class="ring"><div class="ring-inner">75%</div></div></div></div></div>
+            <div class="glass-card float-card live" data-tilt data-rotate="-11deg"><div class="card-body"><div class="card-h"><span>Live Attendance</span><span style="display:inline-flex;align-items:center;gap:6px;font-size:.74rem;color:#5f7f9f;"><span class="pulse-dot"></span>just now</span></div><div class="line"><span>Chandra bhanu dey</span><span class="badge">Present</span></div><div class="sub">2 min ago</div><div class="line"><span>abhiroop das</span><span class="badge red">Absent</span></div><div class="sub">3 min ago</div></div></div>
+            <div class="glass-card float-card schedule" data-tilt data-rotate="-11deg"><div class="card-body"><div class="card-h">Class Schedule</div><div class="schedule-row"><span class="time">09:00 AM</span><span>Math-101</span></div><div class="schedule-row"><span class="time">10:00 AM</span><span>ENG-101</span></div><div class="schedule-row"><span class="time">11:00 AM</span><span>CSE-101</span></div></div></div>
+            <div class="glass-card float-card id" data-tilt data-rotate="-11deg"><div class="card-body"><div class="id-head"><div class="avatar">AM</div><div><div class="id-name">Amit Majhi</div><div class="sub">ID NO - 2301114031</div></div></div><div class="sub">B.Sc. Engineering (3rd Batch)</div><button type="button" class="course-btn">AC COURSE</button></div></div>
+        </aside>
+    </section>
+</main>
+<script>
+(function () {
+    const roleSelect = document.getElementById("roleSelect");
+    const branchSelect = document.getElementById("branchSelect");
+    const subjectSelect = document.getElementById("subjectSelect");
+    const usernameInput = document.getElementById("usernameInput");
+    const branchFieldWrap = document.getElementById("branchFieldWrap");
+    const subjectFieldWrap = document.getElementById("subjectFieldWrap");
+    const passwordInput = document.getElementById("passwordInput");
+    const togglePw = document.getElementById("togglePw");
+    const signinBtn = document.getElementById("signinBtn");
+    const cursorGlow = document.getElementById("cursorGlow");
+    const parallaxItems = document.querySelectorAll("[data-parallax]");
+    const tiltCards = document.querySelectorAll("[data-tilt]");
+    function syncBranchVisibility() {
+        const isStudent = roleSelect.value === "student";
+        const isTeacher = roleSelect.value === "teacher";
+        branchFieldWrap.style.display = (isStudent || isTeacher) ? "block" : "none";
+        branchSelect.required = !!(isStudent || isTeacher);
+        subjectFieldWrap.style.display = isTeacher ? "block" : "none";
+        subjectSelect.required = !!isTeacher;
+        if (!isStudent && !isTeacher) branchSelect.value = "";
+        if (!isTeacher) {
+            subjectSelect.value = "";
+            subjectSelect.innerHTML = '<option value="">Select Subject</option>';
+        }
+    }
+    async function loadTeacherSubjects() {
+        if (roleSelect.value !== "teacher") return;
+        const username = (usernameInput?.value || "").trim();
+        const branch = branchSelect.value;
+        if (!username || !branch) {
+            subjectSelect.innerHTML = '<option value="">Select Subject</option>';
+            return;
+        }
+        try {
+            const res = await fetch(`/api/teacher/subjects?username=${encodeURIComponent(username)}&branch=${encodeURIComponent(branch)}`);
+            const data = await res.json();
+            const subjects = data?.subjects || [];
+            subjectSelect.innerHTML = '<option value="">Select Subject</option>';
+            subjects.forEach((s) => {
+                const opt = document.createElement("option");
+                opt.value = s.id;
+                opt.textContent = s.name;
+                subjectSelect.appendChild(opt);
+            });
+        } catch (err) {
+            subjectSelect.innerHTML = '<option value="">Select Subject</option>';
+        }
+    }
+    togglePw?.addEventListener("click", function () {
+        const isHidden = passwordInput.type === "password";
+        passwordInput.type = isHidden ? "text" : "password";
+        togglePw.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+    });
+    signinBtn?.addEventListener("click", function (e) {
+        const rect = signinBtn.getBoundingClientRect();
+        const ripple = document.createElement("span");
+        ripple.className = "ripple";
+        ripple.style.left = `${e.clientX - rect.left}px`;
+        ripple.style.top = `${e.clientY - rect.top}px`;
+        ripple.style.width = ripple.style.height = "20px";
+        signinBtn.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 650);
+    });
+    document.addEventListener("mousemove", function (e) {
+        const x = e.clientX;
+        const y = e.clientY;
+        if (cursorGlow) {
+            cursorGlow.style.left = `${x}px`;
+            cursorGlow.style.top = `${y}px`;
+        }
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight / 2;
+        const dx = x - cx;
+        const dy = y - cy;
+        parallaxItems.forEach((item) => {
+            const speed = parseFloat(item.getAttribute("data-parallax") || "0");
+            item.style.transform = `translate(${dx * speed}px, ${dy * speed}px)`;
+        });
+    });
+    tiltCards.forEach((card) => {
+        const baseRotate = card.getAttribute("data-rotate") || "-11deg";
+        card.style.transform = `rotate(${baseRotate})`;
+        card.addEventListener("mousemove", (e) => {
+            const rect = card.getBoundingClientRect();
+            const px = (e.clientX - rect.left) / rect.width;
+            const py = (e.clientY - rect.top) / rect.height;
+            const rx = (0.5 - py) * 8;
+            const ry = (px - 0.5) * 9;
+            card.style.transform = `rotate(${baseRotate}) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;
+        });
+        card.addEventListener("mouseleave", () => {
+            card.style.transform = `rotate(${baseRotate})`;
+        });
+    });
+    roleSelect.addEventListener("change", syncBranchVisibility);
+    branchSelect.addEventListener("change", loadTeacherSubjects);
+    usernameInput?.addEventListener("blur", loadTeacherSubjects);
+    syncBranchVisibility();
+    document.querySelectorAll(".js-no-nav").forEach((a) => {
+        a.addEventListener("click", (e) => e.preventDefault());
+    });
+})();
+</script>
+<script src="/static/pwa.js"></script>
+</body>
+</html>

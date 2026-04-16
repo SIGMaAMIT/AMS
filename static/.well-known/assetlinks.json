@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.amita.attendance",
+      "sha256_cert_fingerprints": [
+        "AE:AD:59:10:FB:0D:93:6C:3B:06:B7:00:88:78:68:0E:8C:26:8A:50:AB:04:F4:BD:E4:48:91:08:2D:13:1B:6B"
+      ]
+    }
+  }
+]

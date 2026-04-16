@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="manifest" href="/static/manifest.webmanifest">
+    <meta name="theme-color" content="#4a3728">
+    <link rel="icon" href="/static/icons/icon-192.svg" type="image/svg+xml">
+    <title>Student Attendance Report</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root{
+            --bg:#f4efe6;
+            --paper:#f7f3ec;
+            --panel:#e9decc;
+            --border:#4a3728;
+            --text:#2f231a;
+            --muted:#6b5a4c;
+            --beige:#e8dcc8;
+            --brown:#4a3728;
+            --green:#1d6f42;
+            --red:#b91c1c;
+            --orange:#c2410c;
+            --shadow:rgba(0,0,0,0.06);
+        }
+        *{box-sizing:border-box}
+        body{
+            margin:0;
+            font-family:"Segoe UI", Georgia, serif;
+            background:var(--bg);
+            color:var(--text);
+        }
+        /* (removed) glass lens mouse magnifier */
+        .wrap{
+            max-width:1180px;
+            margin:0 auto;
+            padding:18px 18px 28px;
+        }
+        .title{
+            font-weight:800;
+            letter-spacing:.06em;
+            font-size:15px;
+            text-transform:uppercase;
+            margin:0 0 10px;
+        }
+        .rule{
+            height:2px;
+            background:var(--border);
+            opacity:.65;
+            margin:8px 0 14px;
+        }
+        .filters{
+            border:1px solid var(--border);
+            background:var(--panel);
+            padding:10px 12px;
+            display:flex;
+            gap:10px;
+            align-items:flex-end;
+            flex-wrap:wrap;
+        }
+        .filters label{
+            display:flex;
+            flex-direction:column;
+            gap:4px;
+            font-size:10px;
+            font-weight:700;
+            color:var(--text);
+        }
+        .filters select{
+            height:28px;
+            border:1px solid var(--border);
+            background:#fff;
+            padding:4px 8px;
+            border-radius:2px;
+            min-width:90px;
+            font-size:12px;
+        }
+        .btn{
+            height:28px;
+            padding:0 14px;
+            border:1px solid var(--border);
+            background:var(--border);
+            color:#fff;
+            font-weight:800;
+            border-radius:2px;
+            cursor:pointer;
+            font-size:12px;
+            transition: transform 280ms ease-in-out, filter 280ms ease-in-out;
+        }
+        .btn:hover{
+            transform: scale(1.03);
+            filter: brightness(0.88);
+        }
+        .hero{
+            margin-top:12px;
+            display:grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap:12px;
+        }
+        @media (max-width: 960px){
+            .hero{grid-template-columns:1fr}
+        }
+        .card{
+            border:1px solid var(--border);
+            background:var(--paper);
+            box-shadow:0 6px 14px var(--shadow);
+            border-radius:2px;
+            padding:12px;
+            transition: transform 320ms ease-in-out, box-shadow 320ms ease-in-out;
+        }
+        .card:hover{
+            transform: translateY(-3px);
+            box-shadow:0 10px 22px rgba(0,0,0,0.10);
+        }
+        .profile{
+            display:grid;
+            grid-template-columns: 76px 1fr;
+            gap:12px;
+            align-items:start;
+        }
+        .avatar{
+            width:72px;height:72px;border-radius:50%;
+            border:2px solid var(--border);
+            background:var(--beige);
+            display:flex;align-items:center;justify-content:center;
+            font-weight:900;font-size:16px;
+        }
+        .info{
+            font-size:11px;
+            line-height:1.55;
+        }
+        .info b{font-weight:800}
+        .info .row{margin-bottom:4px}
+        .statsTitle{
+            font-weight:800;
+            font-size:11px;
+            margin:0 0 8px;
+        }
+        .statsGrid{
+            display:grid;
+            grid-template-columns: 1fr 1fr;
+            gap:8px;
+        }
+        .statBox{
+            border:1px solid var(--border);
+            background:var(--panel);
+            padding:8px 10px;
+            font-size:10px;
+        }
+        .statBox strong{display:block;font-size:14px;margin-top:3px}
+        .attPill{
+            margin-top:10px;
+            border:2px solid var(--border);
+            background:var(--green);
+            color:#fff;
+            border-radius:999px;
+            font-weight:900;
+            text-align:center;
+            padding:7px 10px;
+            font-size:14px;
+        }
+        .attBar{
+            margin-top:8px;
+            height:10px;
+            border:1px solid var(--border);
+            background: rgba(29, 111, 66, 0.12);
+            border-radius: 999px;
+            overflow:hidden;
+        }
+        .attFill{
+            width:0%;
+            height:100%;
+            border-radius:inherit;
+            background: linear-gradient(90deg, var(--green), #22c55e);
+            transition: width 650ms ease-in-out;
+        }
+        .attBar:hover .attFill{
+            animation: attPulse 1.5s ease-in-out infinite;
+        }
+        @keyframes attPulse{
+            0%,100%{filter:brightness(1); box-shadow:0 0 0 rgba(34,197,94,0);}
+            50%{filter:brightness(.95); box-shadow:0 0 14px rgba(34,197,94,0.35);}
+        }
+        .weekTitle{
+            font-weight:800;
+            font-size:11px;
+            margin:0 0 8px;
+        }
+        table.week{
+            width:100%;
+            border-collapse:collapse;
+            font-size:10px;
+        }
+        table.week th, table.week td{
+            border:1px solid var(--border);
+            padding:6px 6px;
+            text-align:center;
+        }
+        table.week th{
+            background:var(--panel);
+            font-weight:900;
+        }
+        table.week tbody tr{ transition: background-color 300ms ease-in-out; }
+        table.week tbody tr:hover td{ background: rgba(232,220,200,0.55); }
+        .chartWrap{
+            margin-top:8px;
+            height:160px;
+        }
+        .legend{
+            margin-top:10px;
+            border:1px solid var(--border);
+            background:var(--panel);
+            padding:8px 10px;
+            font-size:10px;
+            display:flex;
+            gap:18px;
+            flex-wrap:wrap;
+        }
+        .cell-p{color:var(--green);font-weight:900}
+        .cell-a{color:var(--red);font-weight:900}
+        .cell-l{color:var(--orange);font-weight:900}
+        .cell-h{color:#6b7280;font-weight:900}
+        .sectionTitle{
+            margin:12px 0 6px;
+            font-size:12px;
+            font-weight:900;
+        }
+        .gridWrap{
+            border:1px solid var(--border);
+            background:var(--paper);
+            overflow:auto;
+        }
+        table.grid{
+            width:100%;
+            border-collapse:collapse;
+            font-size:9px;
+            min-width:100%;
+        }
+        table.grid th, table.grid td{
+            border:1px solid var(--border);
+            padding:4px 3px;
+            text-align:center;
+            white-space:nowrap;
+        }
+        table.grid th{
+            background:var(--panel);
+            font-weight:900;
+        }
+        table.grid tbody tr{ transition: background-color 300ms ease-in-out; }
+        table.grid tbody tr:hover td{ background: rgba(232,220,200,0.55); }
+        table.grid .subj{text-align:left;max-width:130px;white-space:normal}
+        table.grid .fac{text-align:left;max-width:110px;white-space:normal;font-size:8px}
+        .bottom{
+            margin-top:12px;
+            display:grid;
+            grid-template-columns: 1fr 1.1fr 1fr;
+            gap:12px;
+        }
+        @media (max-width: 1024px){
+            .bottom{grid-template-columns:1fr}
+        }
+        .summaryList{
+            margin:10px 0 0 16px;
+            padding:0;
+            font-size:10.5px;
+            line-height:1.8;
+        }
+        .donutWrap{
+            height:220px;
+            max-width:280px;
+            margin:14px auto 0;
+        }
+        .footerRule{
+            margin-top:14px;
+            height:2px;
+            background:var(--border);
+            opacity:.65;
+        }
+        .footer{
+            margin-top:8px;
+            font-size:10px;
+            display:flex;
+            justify-content:space-between;
+            gap:10px;
+            flex-wrap:wrap;
+            color:var(--muted);
+        }
+        .mobile-bottom-nav{display:none;}
+        @media (max-width: 768px){
+            .wrap{
+                padding:12px 10px 84px;
+            }
+            .title{
+                font-size:13px;
+            }
+            .filters{
+                display:grid;
+                grid-template-columns:1fr;
+                gap:8px;
+                align-items:stretch;
+            }
+            .filters select, .btn{
+                width:100%;
+                min-height:40px;
+            }
+            .hero, .bottom{
+                gap:10px;
+            }
+            .profile{
+                grid-template-columns:64px 1fr;
+                gap:10px;
+            }
+            .avatar{
+                width:62px;height:62px;
+            }
+            .chartWrap{
+                height:180px;
+            }
+            .legend{
+                gap:10px;
+            }
+            .gridWrap, .donutWrap{
+                overflow:auto;
+                -webkit-overflow-scrolling:touch;
+            }
+            table.grid{
+                min-width:760px;
+            }
+            .mobile-bottom-nav{
+                position:fixed;
+                left:0;
+                right:0;
+                bottom:0;
+                z-index:1200;
+                display:grid;
+                grid-template-columns:repeat(4, 1fr);
+                gap:6px;
+                padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+                background:rgba(74,55,40,0.95);
+                border-top:1px solid var(--border);
+            }
+            .mobile-bottom-nav a{
+                text-decoration:none;
+                color:#fff;
+                font-size:12px;
+                font-weight:700;
+                text-align:center;
+                padding:9px 6px;
+                border-radius:10px;
+                border:1px solid rgba(255,255,255,0.22);
+                background:rgba(255,255,255,0.08);
+            }
+            .mobile-bottom-nav a.active{
+                background:rgba(29,111,66,0.35);
+            }
+        }
+    </style>
+</head>
+<body class="student-dashboard-page">
+<div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div class="title">STUDENT ALL ATTENDANCE REPORT</div>
+        <div style="display:flex;gap:10px;align-items:center;">
+            <a class="btn" href="/student/full-report.pdf?year={{ selected_year }}&month={{ report_month }}" style="text-decoration:none;display:inline-flex;align-items:center;">Download report</a>
+            <a class="btn" href="/logout" style="text-decoration:none;display:inline-flex;align-items:center;">Logout</a>
+        </div>
+    </div>
+    <div class="rule"></div>
+
+    <form class="filters" method="get" action="/student-dashboard">
+        <label>Session year
+            <select name="year">
+                {% for y in years %}
+                <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Report month
+            <select name="month">
+                {% set mn = ["January","February","March","April","May","June","July","August","September","October","November","December"] %}
+                {% for m in range(1, 13) %}
+                <option value="{{ m }}" {% if m == report_month %}selected{% endif %}>{{ mn[m - 1] }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button class="btn" type="submit">Apply</button>
+    </form>
+
+    <div class="hero">
+        <div class="card">
+            <div class="profile">
+                <div class="avatar">{{ initials }}</div>
+                <div class="info">
+                    <div class="row"><b>Student name</b> {{ student.name }}</div>
+                    <div class="row"><b>Student ID</b> {{ student.roll_no }}</div>
+                    <div class="row"><b>Batch</b> {{ batch_display }}</div>
+                    <div class="row"><b>Department</b> {{ department_name }}</div>
+                    <div class="row"><b>Class / Year</b> {{ program_display }}</div>
+                    <div class="row"><b>Session</b> {{ session_label }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="statsTitle">Quick stats (session year)</div>
+            <div class="statsGrid">
+                <div class="statBox">Total subjects<strong>{{ total_subjects }}</strong></div>
+                <div class="statBox">Present<strong>{{ present_marks }}</strong></div>
+                <div class="statBox">Absent<strong>{{ absent_marks }}</strong></div>
+                <div class="statBox">Late<strong>{{ late_marks }}</strong></div>
+            </div>
+            <div class="attPill">Attendance % — {{ attendance_percentage }}%</div>
+            <div class="attBar">
+                <div class="attFill" id="attFill" data-target="{{ attendance_percentage }}"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="weekTitle">By weekday (subject marks)</div>
+            <table class="week">
+                <thead>
+                <tr><th></th><th>Present</th><th>Absent</th></tr>
+                </thead>
+                <tbody>
+                {% for w in weekday_rows %}
+                <tr>
+                    <th style="text-align:left;background:var(--panel);">{{ w.short }}</th>
+                    <td>{{ w.present }}</td>
+                    <td>{{ w.absent }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            <div class="chartWrap">
+                <canvas id="weekBar"></canvas>
+            </div>
+        </div>
+    </div>
+
+        <div class="legend">
+        <span><span class="cell-p">P</span> = Present</span>
+        <span><span class="cell-a">A</span> = Absent</span>
+        <span><span class="cell-l">L</span> = Late / Leave</span>
+            <span><span class="cell-h">S</span> = Sunday</span>
+    </div>
+
+    <div class="sectionTitle" id="detail-grid">Detailed grid — {{ month_name }} {{ selected_year }}</div>
+    <div class="gridWrap">
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Subject code</th>
+                    <th class="subj">Subject name</th>
+                    <th class="fac">Faculty</th>
+                    <th>Cr</th>
+                    {% for d in range(1, ndays + 1) %}
+                    <th>{{ d }}</th>
+                    {% endfor %}
+                    <th>TP</th><th>TA</th><th>TL</th><th>%</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in subject_rows %}
+                <tr>
+                    <td>{{ row.i }}</td>
+                    <td>{{ row.code }}</td>
+                    <td class="subj">{{ row.name }}</td>
+                    <td class="fac">{{ row.faculty }}</td>
+                    <td>{{ row.credit }}</td>
+                    {% for c in row.cells %}
+                    <td>
+                        {% if c == 'P' %}<span class="cell-p">P</span>
+                        {% elif c == 'A' %}<span class="cell-a">A</span>
+                        {% elif c == 'L' %}<span class="cell-l">L</span>
+                        {% elif c == 'S' %}<span class="cell-h">S</span>
+                        {% else %}—{% endif %}
+                    </td>
+                    {% endfor %}
+                    <td>{{ row.tp }}</td>
+                    <td>{{ row.ta }}</td>
+                    <td>{{ row.tl }}</td>
+                    <td><b>{{ row.pct }}%</b></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="{{ 9 + ndays }}">No subjects for your branch yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="bottom">
+        <div class="card">
+            <div class="statsTitle">Summary</div>
+            <ul class="summaryList">
+                <li>Working sessions: {{ working_days }}</li>
+                <li>Present: {{ present_marks }}</li>
+                <li>Absent: {{ absent_marks }}</li>
+                <li>Late: {{ late_marks }}</li>
+                <li><b>Overall: {{ attendance_percentage }}%</b></li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <div class="statsTitle">Subject-wise attendance</div>
+            <div style="overflow:auto;margin-top:8px;">
+                <table class="week">
+                    <thead>
+                    <tr><th>Subject</th><th>Faculty</th><th>P</th><th>A</th><th>L</th><th>%</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for row in subject_rows %}
+                    <tr>
+                        <td style="text-align:left;">{{ row.name }}</td>
+                        <td style="text-align:left;">{{ row.faculty }}</td>
+                        <td>{{ row.tp }}</td>
+                        <td>{{ row.ta }}</td>
+                        <td>{{ row.tl }}</td>
+                        <td>{{ row.pct }}%</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="statsTitle">Attendance statistics</div>
+            <div class="donutWrap">
+                <canvas id="donut"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="footerRule"></div>
+    <div class="footer">
+        <span>Authorized signature: _________________________</span>
+        <span>Date: {{ report_date }}</span>
+    </div>
+</div>
+
+<script id="weekJson" type="application/json">{{ weekly_chart_json | safe }}</script>
+<script id="donutJson" type="application/json">{{ donut_json | safe }}</script>
+<script>
+(function () {
+    const week = JSON.parse(document.getElementById("weekJson").textContent);
+    const donut = JSON.parse(document.getElementById("donutJson").textContent);
+
+    new Chart(document.getElementById("weekBar"), {
+        type: "bar",
+        data: {
+            labels: week.labels,
+            datasets: [
+                { label: "Present", data: week.present, backgroundColor: "#4a3728", borderWidth: 0 },
+                { label: "Absent", data: week.absent, backgroundColor: "#c4a574", borderWidth: 0 },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { stacked: true, grid: { display: false } },
+                y: { stacked: true, beginAtZero: true, grid: { color: "rgba(74,55,40,0.15)" }, ticks: { display: false } },
+            },
+            plugins: {
+                legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 9 } } },
+                tooltip: { enabled: true },
+            },
+        },
+    });
+
+    new Chart(document.getElementById("donut"), {
+        type: "doughnut",
+        data: {
+            labels: donut.labels,
+            datasets: [{
+                data: donut.data,
+                backgroundColor: donut.colors,
+                borderWidth: 2,
+                borderColor: "#f7f3ec",
+            }],
+        },
+        options: {
+            cutout: "58%",
+            plugins: {
+                legend: { position: "right", labels: { boxWidth: 10, font: { size: 9 } } },
+                tooltip: {
+                    callbacks: {
+                        label: function (ctx) {
+                            const v = ctx.raw;
+                            const t = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                            const pct = t ? ((v / t) * 100).toFixed(1) : 0;
+                            return " " + ctx.label + ": " + v + " (" + pct + "%)";
+                        },
+                    },
+                },
+            },
+        },
+    });
+
+    // Attendance bar fill
+    const fill = document.getElementById("attFill");
+    if (fill) {
+        const pct = Math.max(0, Math.min(100, Number(fill.dataset.target || 0)));
+        requestAnimationFrame(() => {
+            setTimeout(() => { fill.style.width = pct + "%"; }, 120);
+        });
+    }
+
+    // (removed) glass magnifier lens
+})();
+</script>
+<script src="/static/pwa.js"></script>
+<nav class="mobile-bottom-nav" aria-label="Student mobile navigation">
+    <a href="/student-dashboard" class="active">Dashboard</a>
+    <a href="#detail-grid">Attendance</a>
+    <a href="/student/full-report.pdf?year={{ selected_year }}&month={{ report_month }}">Reports</a>
+    <a href="/logout">Logout</a>
+</nav>
+</body>
+</html>

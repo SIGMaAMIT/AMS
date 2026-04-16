@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="manifest" href="/static/manifest.webmanifest">
+    <meta name="theme-color" content="#1d2671">
+    <link rel="icon" href="/static/icons/icon-192.svg" type="image/svg+xml">
+    <title>Attendance Report — {{ branch }}</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #1d2671, #c33764);
+            padding: 28px 16px 48px;
+        }
+        .shell {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .nav-row {
+            margin-bottom: 16px;
+        }
+        .nav-row a {
+            color: #fff;
+            text-decoration: none;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .nav-row a:hover { opacity: 1; text-decoration: underline; }
+        .report-card {
+            background: #fff;
+            border-radius: 18px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+            padding: 24px 28px 32px;
+            color: #1f2937;
+        }
+        .report-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+        .report-head h1 {
+            margin: 0;
+            font-size: 1.35rem;
+            font-weight: 700;
+        }
+        .btn-dl {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #22c55e;
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn-dl:hover { filter: brightness(1.05); }
+        .summary-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 28px;
+            margin-bottom: 26px;
+            padding-bottom: 22px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .chart-wrap {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            flex-shrink: 0;
+        }
+        .chart-center {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .chart-center .big {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #111827;
+            line-height: 1.1;
+        }
+        .chart-center .sub {
+            font-size: 11px;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+        .legend {
+            flex: 1;
+            min-width: 220px;
+        }
+        .legend-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-end;
+            margin-bottom: 22px;
+        }
+        .filter-bar label {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 12px;
+            color: #4b5563;
+            font-weight: 600;
+        }
+        .filter-bar input {
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
+            min-width: 200px;
+            font-size: 14px;
+        }
+        .btn-filter {
+            background: #22c55e;
+            color: #fff;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-left: auto;
+        }
+        .btn-filter:hover { filter: brightness(1.05); }
+        .data-table-wrap {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+        }
+        table.data {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        table.data th {
+            background: #f9fafb;
+            padding: 12px 10px;
+            text-align: left;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.04em;
+            color: #374151;
+            border-bottom: 1px solid #e5e7eb;
+            white-space: nowrap;
+        }
+        table.data td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #f3f4f6;
+            vertical-align: middle;
+        }
+        table.data tr:hover td { background: #fafafa; }
+        .student-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .ring-cell {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            min-width: 56px;
+        }
+        .ring-cell .tip {
+            visibility: hidden;
+            opacity: 0;
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: #111827;
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 20;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+            transition: opacity 0.15s, visibility 0.15s;
+            pointer-events: none;
+            line-height: 1.5;
+        }
+        .ring-cell:hover .tip {
+            visibility: visible;
+            opacity: 1;
+        }
+        .ring {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: conic-gradient(var(--c, #22c55e) calc(var(--p, 0) * 1%), #e5e7eb 0);
+        }
+        .ring-inner {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+            color: #111827;
+        }
+        .branch-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+            justify-content: center;
+        }
+        .branch-pills a {
+            padding: 8px 16px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.35);
+        }
+        .branch-pills a:hover { background: rgba(255,255,255,0.35); }
+        .branch-pills a.active {
+            background: rgba(255,255,255,0.45);
+        }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <div class="nav-row">
+        <a href="/dashboard">← Back to Admin Dashboard</a>
+    </div>
+
+    <div class="report-card">
+        <div class="report-head">
+            <h1>Attendance Report: <span style="color:#4f46e5;">{{ branch }}</span></h1>
+            <button type="button" class="btn-dl" id="downloadSnapshotBtn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                Download report
+            </button>
+        </div>
+
+        <div class="summary-row">
+            <div class="chart-wrap">
+                <div class="chart-center">
+                    <div class="big">{{ total_students }}</div>
+                    <div class="sub">Total Students</div>
+                </div>
+                <canvas id="donutChart" aria-label="Attendance distribution"></canvas>
+            </div>
+            <div class="legend" id="legendBox"></div>
+        </div>
+
+        <form class="filter-bar" method="get" action="/admin/attendance-report">
+            <input type="hidden" name="branch" value="{{ branch }}">
+            <label>
+                Student name
+                <input type="search" name="student_name" placeholder="Search name" value="{{ filter_name }}">
+            </label>
+            <label>
+                Student ID
+                <input type="search" name="student_roll" placeholder="Roll no." value="{{ filter_roll }}">
+            </label>
+            <button type="submit" class="btn-filter">Filter</button>
+        </form>
+
+        <div class="data-table-wrap">
+            <table class="data">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Student name</th>
+                        <th>std roll.no</th>
+                        <th>total Attendance</th>
+                        {% for subj in subjects %}
+                        <th>{{ subj.name }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in report_rows %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>
+                            <div class="student-cell">
+                                <span class="avatar">{{ row.initials }}</span>
+                                <span>{{ row.name }}</span>
+                            </div>
+                        </td>
+                        <td>{{ row.roll_no }}</td>
+                        <td>
+                            <div class="ring-cell">
+                                <div class="tip">• Present : {{ row.total_present }}<br>• Absent : {{ row.total_absent }}</div>
+                                <div class="ring" style="--p: {{ row.total_pct }}; --c: {{ row.total_ring_color }};">
+                                    <span class="ring-inner">{{ row.total_pct }}%</span>
+                                </div>
+                            </div>
+                        </td>
+                        {% for subj in subjects %}
+                        {% set c = row.subjects[subj.id] %}
+                        <td>
+                            <div class="ring-cell">
+                                <div class="tip">• Present : {{ c.present }}<br>• Absent : {{ c.absent }}</div>
+                                <div class="ring" style="--p: {{ c.pct }}; --c: {{ c.ring_color }};">
+                                    <span class="ring-inner">{{ c.pct }}%</span>
+                                </div>
+                            </div>
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="{{ 4 + subjects|length }}">No students match the filters.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="branch-pills">
+        <a href="/dashboard">All</a>
+        <a href="/admin/attendance-report?branch=CSE" class="{% if branch == 'CSE' %}active{% endif %}">CSE</a>
+        <a href="/admin/attendance-report?branch=EEE" class="{% if branch == 'EEE' %}active{% endif %}">EEE</a>
+        <a href="/admin/attendance-report?branch=MECH" class="{% if branch == 'MECH' %}active{% endif %}">MECH</a>
+        <a href="/admin/attendance-report?branch=CIVIL" class="{% if branch == 'CIVIL' %}active{% endif %}">CIVIL</a>
+    </div>
+</div>
+
+<script id="donutData" type="application/json">{{ donut_chart_json | safe }}</script>
+<script>
+(function () {
+    const raw = document.getElementById("donutData").textContent;
+    const cfg = JSON.parse(raw);
+    const ctx = document.getElementById("donutChart").getContext("2d");
+    new Chart(ctx, {
+        type: "doughnut",
+        data: {
+            labels: cfg.labels,
+            datasets: [{
+                data: cfg.data,
+                backgroundColor: cfg.colors,
+                borderWidth: 2,
+                borderColor: "#fff",
+            }],
+        },
+        options: {
+            cutout: "68%",
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function (item) {
+                            const n = item.raw;
+                            return " " + n + " student" + (n === 1 ? "" : "s");
+                        },
+                    },
+                },
+            },
+        },
+    });
+    const leg = document.getElementById("legendBox");
+    cfg.labels.forEach(function (label, i) {
+        const row = document.createElement("div");
+        row.className = "legend-row";
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dot.style.background = cfg.colors[i];
+        const text = document.createElement("span");
+        const cnt = cfg.legend_counts[i];
+        text.textContent = label + " (" + cnt + " Students)";
+        row.appendChild(dot);
+        row.appendChild(text);
+        leg.appendChild(row);
+    });
+
+    // Download exact visible report card as PNG image.
+    const dlBtn = document.getElementById("downloadSnapshotBtn");
+    const card = document.querySelector(".report-card");
+    dlBtn?.addEventListener("click", async function () {
+        if (!card || typeof html2canvas === "undefined") return;
+        const oldText = dlBtn.textContent;
+        dlBtn.textContent = "Preparing...";
+        dlBtn.disabled = true;
+        try {
+            const canvas = await html2canvas(card, {
+                backgroundColor: "#ffffff",
+                scale: 2,
+                useCORS: true,
+            });
+            const a = document.createElement("a");
+            a.href = canvas.toDataURL("image/png");
+            a.download = `attendance_report_${("{{ branch }}").toLowerCase()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        } finally {
+            dlBtn.textContent = oldText;
+            dlBtn.disabled = false;
+        }
+    });
+})();
+</script>
+<script src="/static/pwa.js"></script>
+</body>
+</html>
